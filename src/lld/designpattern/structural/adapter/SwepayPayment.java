@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 
 // Adaptee — existing provider-specific payment API
 public class SwepayPayment {
-    void pay(BigDecimal amount) {
+    public void pay(BigDecimal amount) {
         System.out.println("Swepay Pay for amount: " + amount);
     }
 }

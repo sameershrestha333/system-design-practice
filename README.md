@@ -49,18 +49,15 @@ The repository will grow as topics and exercises are added.
 ```text
 system-design-practice/
 ├── src/
+│   ├── Main.java
 │   └── lld/
+│       ├── designpattern/
+│       ├── entity/
 │       ├── oop/
-│       ├── relationships/
-│       ├── solid/
-│       ├── patterns/
-│       ├── systems/
-│       └── dsa/
+│       └── solid/
 ├── docs/
 │   ├── hld/
-│   │   ├── fundamentals/
-│   │   ├── building-blocks/
-│   │   └── case-studies/
+│   │   └── README.md
 │   └── lld/
 │       └── diagrams/
 └── README.md
@@ -81,8 +78,8 @@ system-design-practice/
 
 ### Creational Design Patterns
 
-- [ ] Singleton
-- [ ] Builder
+- [x] [Singleton](src/lld/designpattern/creational/singleton/)
+- [x] [Builder](src/lld/designpattern/creational/builder/)
 - [ ] Factory
 - [ ] Factory Method
 - [ ] Abstract Factory
@@ -261,6 +258,8 @@ For each completed exercise, aim to include:
 - Lessons learned
 
 ## Running the Code
+
+Runnable design-pattern examples live in demo subpackages and use the Demo suffix.
 
 1. Clone this repository.
 2. Open the project in IntelliJ IDEA.

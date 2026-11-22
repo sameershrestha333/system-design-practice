@@ -4,7 +4,7 @@ import lld.designpattern.creational.factory.withoutfactory.PaymentProcessor;
 
 public class FundingPaymentService {
 
-    void pay(String provider) {
+    public void pay(String provider) {
         PaymentProcessor paymentProcessor = PaymentProcessorFactory.getInstance(provider);
 
         paymentProcessor.pay();
