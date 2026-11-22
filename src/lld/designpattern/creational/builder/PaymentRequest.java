@@ -4,11 +4,11 @@ import java.math.BigDecimal;
 
 // Product — object created by the Builder
 public class PaymentRequest {
-    private String transId;
-    private BigDecimal amount;
-    private String currency;
-    private boolean allowOfflineTxn;
-    private boolean isEbt;
+    private final String transId;
+    private final BigDecimal amount;
+    private final String currency;
+    private final boolean allowOfflineTxn;
+    private final boolean isEbt;
 
     // this ensures callers create PaymentRequest object through the Builder (not directly):
     private PaymentRequest(Builder builder) {
