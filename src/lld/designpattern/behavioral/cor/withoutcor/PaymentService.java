@@ -1,4 +1,4 @@
-package lld.designpattern.behavioral.cor.withourcor;
+package lld.designpattern.behavioral.cor.withoutcor;
 
 public class PaymentService {
 

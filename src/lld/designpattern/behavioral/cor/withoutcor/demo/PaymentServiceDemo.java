@@ -1,7 +1,7 @@
-package lld.designpattern.behavioral.cor.withourcor.demo;
+package lld.designpattern.behavioral.cor.withoutcor.demo;
 
-import lld.designpattern.behavioral.cor.withourcor.PaymentRequest;
-import lld.designpattern.behavioral.cor.withourcor.PaymentService;
+import lld.designpattern.behavioral.cor.withoutcor.PaymentRequest;
+import lld.designpattern.behavioral.cor.withoutcor.PaymentService;
 
 public class PaymentServiceDemo {
 

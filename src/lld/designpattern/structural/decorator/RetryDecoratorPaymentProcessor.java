@@ -1,4 +1,4 @@
-package lld.designpattern.structural.decoractor;
+package lld.designpattern.structural.decorator;
 
 import lld.designpattern.creational.factory.withoutfactory.PaymentProcessor;
 
