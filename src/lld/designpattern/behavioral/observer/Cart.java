@@ -15,6 +15,10 @@ public class Cart {
         observers.add(observer);
     }
 
+    public void unsubscribe(CartObserver observer) {
+        observers.remove(observer);
+    }
+
     public void addProduct(Product product) {
         total = total.add(product.getAmount());
 
