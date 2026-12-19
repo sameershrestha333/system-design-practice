@@ -54,6 +54,8 @@ system-design-practice/
 │       ├── designpattern/
 │       ├── entity/
 │       ├── oop/
+│       ├── problems/
+│       │   └── snakeandladder/
 │       └── solid/
 ├── docs/
 │   ├── hld/
@@ -108,7 +110,8 @@ system-design-practice/
 
 ## LLD Exercises
 
-Source-code links and design notes will be added as exercises are completed.
+- [x] [Snake and Ladder](src/lld/problems/snakeandladder/) — Players take turns rolling a die. A single `HashMap` stores both snakes and ladders. The first player to land exactly on 100 wins.
+  Run [SnakeAndLadderDemo](src/lld/problems/snakeandladder/demo/SnakeAndLadderDemo.java) in IntelliJ to play a sample game with Sam and Pam.
 
 - [ ] Elevator system
 - [ ] Parking lot
@@ -123,6 +126,12 @@ Source-code links and design notes will be added as exercises are completed.
 - [ ] Food delivery application
 - [ ] Vending machine
 - [ ] Task scheduler
+
+### Snake and Ladder class diagram
+
+![Snake and Ladder class diagram showing Game with multiple players, one board and one die](docs/lld/diagrams/problems/snake-and-ladder.png)
+
+`Board.jumps` maps a starting square to its destination using `Map<Integer, Integer>`. A ladder takes a player from 9 to 31, and a snake takes a player from 17 to 7.
 
 ## HLD Roadmap
 
