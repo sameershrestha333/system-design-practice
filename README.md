@@ -55,6 +55,7 @@ system-design-practice/
 │       ├── entity/
 │       ├── oop/
 │       ├── problems/
+│       │   ├── filesystem/
 │       │   └── snakeandladder/
 │       └── solid/
 ├── docs/
@@ -89,7 +90,7 @@ system-design-practice/
 ### Structural Design Patterns
 
 - [ ] Decorator
-- [ ] Composite — file/folder example
+- [x] [Composite](src/lld/problems/filesystem/) — file/folder example
 - [ ] Adapter
 - [ ] Facade
 - [ ] Proxy
@@ -113,6 +114,9 @@ system-design-practice/
 - [x] [Snake and Ladder](src/lld/problems/snakeandladder/) — Players take turns rolling a die. A single `HashMap` stores both snakes and ladders. The first player to land exactly on 100 wins.
   Run [SnakeAndLadderDemo](src/lld/problems/snakeandladder/demo/SnakeAndLadderDemo.java) in IntelliJ to play a sample game with Sam and Pam.
 
+- [x] [File System](src/lld/problems/filesystem/) — Create directories and files in memory, read and write text, list directory contents, and delete files or entire directory trees using absolute paths.
+  Run [FileSystemDemo](src/lld/problems/filesystem/demo/FileSystemDemo.java) in IntelliJ to create nested folders, calculate their total size, and delete the tree.
+
 - [ ] Elevator system
 - [ ] Parking lot
 - [ ] LRU cache
@@ -122,7 +126,6 @@ system-design-practice/
 - [ ] Booking system
 - [ ] Splitwise
 - [ ] Chess
-- [ ] File system
 - [ ] Food delivery application
 - [ ] Vending machine
 - [ ] Task scheduler
@@ -132,6 +135,51 @@ system-design-practice/
 ![Snake and Ladder class diagram showing Game with multiple players, one board and one die](docs/lld/diagrams/problems/snake-and-ladder.png)
 
 `Board.jumps` maps a starting square to its destination using `Map<Integer, Integer>`. A ladder takes a player from 9 to 31, and a snake takes a player from 17 to 7.
+
+### File System class diagram
+
+```mermaid
+classDiagram
+    class FileSystemNode {
+        <<abstract>>
+        -String name
+        -Directory parent
+        +getSize() int*
+    }
+    class File {
+        -String content
+        +read() String
+        +write(String content)
+        +getSize() int
+    }
+    class Directory {
+        -Map children
+        ~addChild(FileSystemNode node)
+        +getChild(String name) FileSystemNode
+        ~removeChild(String name)
+        +listNames() List~String~
+        +isEmpty() boolean
+        +getSize() int
+    }
+    class FileSystem {
+        -Directory root
+        +mkdir(String path)
+        +createFile(String path)
+        +read(String path) String
+        +write(String path, String content)
+        +ls(String path) List~String~
+        +getSize(String path) int
+        +delete(String path, boolean recursive)
+    }
+    FileSystemNode <|-- File
+    FileSystemNode <|-- Directory
+    Directory "0..1" *-- "0..*" FileSystemNode : children
+    FileSystem "1" *-- "1" Directory : root
+```
+
+The Composite pattern lets files and directories share `getSize()`. A file returns its Java string length. A directory sums its children's sizes recursively. In the demo, `Hello` and `Java` give `/Documents` a total size of **9**.
+
+Each directory uses a `HashMap` to look up children by name. Deleting a non-empty directory requires `recursive = true`.
 
 ## HLD Roadmap
 
