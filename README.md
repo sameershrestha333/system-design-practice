@@ -56,6 +56,7 @@ system-design-practice/
 │       ├── oop/
 │       ├── problems/
 │       │   ├── filesystem/
+│       │   ├── parkinglot/
 │       │   └── snakeandladder/
 │       └── solid/
 ├── docs/
@@ -117,8 +118,10 @@ system-design-practice/
 - [x] [File System](src/lld/problems/filesystem/) — Create directories and files in memory, read and write text, list directory contents, and delete files or entire directory trees using absolute paths.
   Run [FileSystemDemo](src/lld/problems/filesystem/demo/FileSystemDemo.java) in IntelliJ to create nested folders, calculate their total size, and delete the tree.
 
+- [x] [Parking Lot](src/lld/problems/parkinglot/) — Assign the first available spot matching the vehicle type, issue a ticket, and release the spot at exit.
+  Run [ParkingLotDemo](src/lld/problems/parkinglot/demo/ParkingLotDemo.java) in IntelliJ. M102 reuses the spot M101 freed. M103 is turned away because the only motorcycle spot is occupied.
+
 - [ ] Elevator system
-- [ ] Parking lot
 - [ ] LRU cache
 - [ ] Notification system
 - [ ] Rate limiter
@@ -180,6 +183,54 @@ classDiagram
 The Composite pattern lets files and directories share `getSize()`. A file returns its Java string length. A directory sums its children's sizes recursively. In the demo, `Hello` and `Java` give `/Documents` a total size of **9**.
 
 Each directory uses a `HashMap` to look up children by name. Deleting a non-empty directory requires `recursive = true`.
+
+### Parking Lot class diagram
+
+```mermaid
+classDiagram
+    class ParkingLot {
+        -List~ParkingSpot~ parkingSpots
+        -Map activeTicketsMap
+        -int hourlyRate
+        +parkVehicle(Vehicle vehicle) Ticket
+        +exitVehicle(String ticketId) int
+    }
+    class ParkingSpot {
+        -String id
+        -VehicleType vehicleType
+        -boolean available
+        +canPark(Vehicle vehicle) boolean
+        +isAvailable() boolean
+        +setAvailable(boolean available)
+    }
+    class Vehicle {
+        -String licensePlate
+        -VehicleType vehicleType
+    }
+    class Ticket {
+        <<record>>
+        String id
+        Vehicle vehicle
+        long entryTime
+        ParkingSpot spot
+    }
+    class VehicleType {
+        <<enumeration>>
+        MOTORCYCLE
+        CAR
+        LARGE_VEHICLE
+    }
+    ParkingLot "1" o-- "0..*" ParkingSpot : manages
+    ParkingLot "1" --> "0..*" Ticket : tracks active tickets
+    Ticket --> Vehicle : issued for
+    Ticket --> ParkingSpot : assigned spot
+    Vehicle --> VehicleType
+    ParkingSpot --> VehicleType
+```
+
+`ParkingLot` stores active tickets in a `HashMap` keyed by UUID string. At exit, it removes the ticket so it cannot be reused.
+
+The demo charges $10 per hour. `Math.ceilDiv` rounds partial hours up, so 90 minutes costs $20.
 
 ## HLD Roadmap
 
