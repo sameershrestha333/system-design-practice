@@ -57,6 +57,7 @@ system-design-practice/
 │       ├── problems/
 │       │   ├── elevator/
 │       │   ├── filesystem/
+│       │   ├── notification/
 │       │   ├── parkinglot/
 │       │   └── snakeandladder/
 │       └── solid/
@@ -125,8 +126,10 @@ system-design-practice/
 - [x] [Elevator System](src/lld/problems/elevator/) — Assign the nearest elevator to a pickup and serve floor requests in first-in, first-out (FIFO) order.
   Run [ElevatorDemo](src/lld/problems/elevator/demo/ElevatorDemo.java) in IntelliJ. The selected elevator picks up a passenger on floor 3 and takes them to floor 8.
 
+- [x] [Notification System](src/lld/problems/notification/) — Use the Strategy pattern to send notifications through each user's preferred channels.
+  Run [NotificationServiceDemo](src/lld/problems/notification/demo/NotificationServiceDemo.java) in IntelliJ. Sameer receives an account creation email and Alex receives a push notification confirming an order.
+
 - [ ] LRU cache
-- [ ] Notification system
 - [ ] Rate limiter
 - [ ] Payment system
 - [ ] Booking system
@@ -265,6 +268,42 @@ classDiagram
 ```
 
 Each call to `ElevatorController.step()` moves every active elevator one floor toward the first request in its queue. When the queue is empty, the elevator becomes `IDLE`.
+
+### Notification System class diagram
+
+```mermaid
+classDiagram
+    class NotificationService {
+        -List~NotificationStrategy~ notificationStrategies
+        +notifyUser(User user, String message) void
+    }
+    class User {
+        <<record>>
+        -String name
+        -List~ChannelType~ channelTypes
+    }
+    class ChannelType {
+        <<enumeration>>
+        SMS
+        EMAIL
+        PUSH
+    }
+    class NotificationStrategy {
+        <<interface>>
+        +getChannelType() ChannelType
+        +send(User user, String message) void
+    }
+    NotificationService o-- "0..*" NotificationStrategy : uses
+    NotificationService ..> User : notifies
+    User --> "0..*" ChannelType : prefers
+    NotificationStrategy ..> ChannelType : returns
+    NotificationStrategy ..> User : uses
+    NotificationStrategy <|.. EmailNotification
+    NotificationStrategy <|.. SmsNotification
+    NotificationStrategy <|.. PushNotification
+```
+
+`notifyUser()` checks each strategy's channel against the user's preferences. A user who selects both `EMAIL` and `SMS` receives the message twice, once through each channel.
 
 ## HLD Roadmap
 
