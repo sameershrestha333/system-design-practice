@@ -55,6 +55,7 @@ system-design-practice/
 │       ├── entity/
 │       ├── oop/
 │       ├── problems/
+│       │   ├── elevator/
 │       │   ├── filesystem/
 │       │   ├── parkinglot/
 │       │   └── snakeandladder/
@@ -121,7 +122,9 @@ system-design-practice/
 - [x] [Parking Lot](src/lld/problems/parkinglot/) — Assign the first available spot matching the vehicle type, issue a ticket, and release the spot at exit.
   Run [ParkingLotDemo](src/lld/problems/parkinglot/demo/ParkingLotDemo.java) in IntelliJ. M102 reuses the spot M101 freed. M103 is turned away because the only motorcycle spot is occupied.
 
-- [ ] Elevator system
+- [x] [Elevator System](src/lld/problems/elevator/) — Assign the nearest elevator to a pickup and serve floor requests in first-in, first-out (FIFO) order.
+  Run [ElevatorDemo](src/lld/problems/elevator/demo/ElevatorDemo.java) in IntelliJ. The selected elevator picks up a passenger on floor 3 and takes them to floor 8.
+
 - [ ] LRU cache
 - [ ] Notification system
 - [ ] Rate limiter
@@ -231,6 +234,37 @@ classDiagram
 `ParkingLot` stores active tickets in a `HashMap` keyed by UUID string. At exit, it removes the ticket so it cannot be reused.
 
 The demo charges $10 per hour. `Math.ceilDiv` rounds partial hours up, so 90 minutes costs $20.
+
+### Elevator System class diagram
+
+```mermaid
+classDiagram
+    class ElevatorController {
+        -List~Elevator~ elevatorList
+        +requestElevator(int floor) Elevator
+        +step() void
+    }
+    class Elevator {
+        -int currentFloor
+        -Direction direction
+        -Queue~Integer~ requestList
+        +getCurrentFloor() int
+        +getDirection() Direction
+        +addRequest(int floor) void
+        -updateDirection() void
+        +step() void
+    }
+    class Direction {
+        <<enumeration>>
+        UP
+        DOWN
+        IDLE
+    }
+    ElevatorController "1" o-- "1..*" Elevator : manages
+    Elevator --> Direction : has
+```
+
+Each call to `ElevatorController.step()` moves every active elevator one floor toward the first request in its queue. When the queue is empty, the elevator becomes `IDLE`.
 
 ## HLD Roadmap
 
