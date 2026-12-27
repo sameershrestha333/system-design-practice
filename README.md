@@ -108,6 +108,7 @@ system-design-practice/
 ### Supporting Skills
 
 - [x] [Concurrency Basics — Phase 1A](src/lld/concurrency/basics/) — Thread, Runnable and lambda expressions
+- [x] [Concurrency Basics — Phase 1B](#concurrency-basics--phase-1b) — Thread lifecycle, `sleep()` and `join()`
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -361,6 +362,68 @@ flowchart TD
 - **Lambda** — A lambda supplies the fourth worker's `Runnable` without a separate class.
 
 `start()` lets the caller continue without waiting, so worker output can appear in any order. Try replacing `t1.start()` with `t1.run()` to see the task print `main`. Restore `start()` afterward. Calling `start()` twice on the same thread throws `IllegalThreadStateException`.
+
+### Concurrency Basics — Phase 1B
+
+Run each demo in IntelliJ and watch which thread waits.
+
+| Demo | What to observe |
+|---|---|
+| [ThreadSleepDemo](src/lld/concurrency/basics/demo/ThreadSleepDemo.java) | The email worker sleeps for two seconds. The main thread can finish first. |
+| [ThreadJoinDemo](src/lld/concurrency/basics/demo/ThreadJoinDemo.java) | Email and SMS can finish in either order. The completion message comes last. |
+| [ThreadLifeCycleDemo](src/lld/concurrency/basics/demo/ThreadLifeCycleDemo.java) | Check the worker's state before starting it, during execution and after joining it. |
+
+#### Thread lifecycle
+
+Java uses `RUNNABLE` for both running and ready to run. The diagram shows common transitions across all six states. The demo does not exercise lock contention.
+
+```mermaid
+stateDiagram-v2
+    [*] --> NEW
+    NEW --> RUNNABLE : start()
+    RUNNABLE --> BLOCKED : monitor busy
+    BLOCKED --> RUNNABLE : lock acquired
+    RUNNABLE --> WAITING : join on a live thread
+    WAITING --> RUNNABLE : target finishes
+    RUNNABLE --> TIMED_WAITING : sleep()
+    TIMED_WAITING --> RUNNABLE : delay ends
+    RUNNABLE --> TERMINATED : run ends
+```
+
+#### Execution flow — sleep and join
+
+In a typical run of `ThreadLifeCycleDemo`, the worker sleeps for five seconds. Meanwhile, `main` pauses briefly to sample the worker's state, then waits for it to finish.
+
+```mermaid
+sequenceDiagram
+    participant M as main
+    participant W as Worker t1
+    M->>W: start()
+    Note over W: sleep(5000) — TIMED_WAITING
+    Note over M: sleep(500)
+    M->>M: Read t1.getState()
+    Note over M: t1.join() — WAITING while t1 is alive
+    Note over W: run() ends — TERMINATED
+    W-->>M: join() returns
+    M->>M: Read TERMINATED
+```
+
+**Interview takeaway** — Use `sleep()` for a delay and `join()` to wait for completion. Scheduling is unpredictable, so the 500 ms pause cannot guarantee which state `getState()` will report.
+
+#### Execution flow — two independent tasks
+
+```mermaid
+flowchart TD
+    M["main starts both workers"] --> E["emailThread"]
+    M --> S["smsThread"]
+    E --> A["Email sent"]
+    S --> B["SMS sent"]
+    A --> J["Both join calls have returned"]
+    B --> J
+    J --> C["main prints All notifications completed"]
+```
+
+Starting both workers before joining either lets their work overlap. Joining the email worker before starting SMS would make the tasks run one after the other.
 
 ## HLD Roadmap
 

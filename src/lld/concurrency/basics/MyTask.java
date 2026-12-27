@@ -1,4 +1,4 @@
-package lld.concurrency.basics.demo;
+package lld.concurrency.basics;
 
 public class MyTask implements Runnable {
 
