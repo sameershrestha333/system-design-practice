@@ -126,8 +126,8 @@ system-design-practice/
 - [x] [Elevator System](src/lld/problems/elevator/) — Assign the nearest elevator to a pickup and serve floor requests in first-in, first-out (FIFO) order.
   Run [ElevatorDemo](src/lld/problems/elevator/demo/ElevatorDemo.java) in IntelliJ. The selected elevator picks up a passenger on floor 3 and takes them to floor 8.
 
-- [x] [Notification System](src/lld/problems/notification/) — Use a static Simple Factory to select a delivery strategy for each preferred channel.
-  Run [NotificationServiceDemo](src/lld/problems/notification/demo/NotificationServiceDemo.java) in IntelliJ. Sameer receives an account creation email and Alex receives a push notification confirming an order.
+- [x] [Notification System](src/lld/problems/notification/) — Select a strategy for each preferred channel and add logging to email and SMS with a decorator.
+  Run [NotificationServiceDemo](src/lld/problems/notification/demo/NotificationServiceDemo.java) in IntelliJ. Compare the log messages around Sameer's email with the single line for Alex's push notification.
 
 - [ ] LRU cache
 - [ ] Rate limiter
@@ -271,7 +271,7 @@ Each call to `ElevatorController.step()` moves every active elevator one floor t
 
 ### Notification System class diagram
 
-**Phase 2A — Strategy + Simple Factory**
+**Phase 2B — Strategy + Simple Factory + Logging Decorator**
 
 ```mermaid
 classDiagram
@@ -299,6 +299,13 @@ classDiagram
         +getChannelType() ChannelType
         +send(User user, String message) void
     }
+    class LoggingDecorator {
+        -NotificationStrategy notificationStrategy
+        +getChannelType() ChannelType
+        +send(User user, String message) void
+    }
+    NotificationStrategy <|.. LoggingDecorator
+    LoggingDecorator o-- "1" NotificationStrategy : wraps
     NotificationService ..> NotificationFactory : looks up sender
     NotificationService ..> NotificationStrategy : calls send
     NotificationFactory o-- "0..*" NotificationStrategy : stores
@@ -312,7 +319,9 @@ classDiagram
     NotificationStrategy <|.. PushNotification
 ```
 
-For each channel in `user.channelTypes()`, `NotificationService` calls `NotificationFactory.getInstance(channelType)` and then `send()`. The factory reuses the email, SMS and push strategies stored in its static map.
+For each channel in `user.channelTypes()`, `NotificationService` calls `NotificationFactory.getInstance(channelType)` and then `send()`. The factory wraps email and SMS in `LoggingDecorator` and returns the push sender directly.
+
+`LoggingDecorator` implements `NotificationStrategy` and wraps one strategy. It logs the channel before calling the wrapped sender and prints a success message only if `send()` returns normally.
 
 ## HLD Roadmap
 

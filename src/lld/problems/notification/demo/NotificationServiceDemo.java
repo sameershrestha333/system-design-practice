@@ -14,6 +14,8 @@ public class NotificationServiceDemo {
         String message = "Account Created";
         notificationService.notifyUser(sameer, message);
 
+        System.out.println("\n *********************");
+
         User alex = new User("Alex", List.of(ChannelType.PUSH));
         notificationService.notifyUser(alex, "Order Confirmed");
 

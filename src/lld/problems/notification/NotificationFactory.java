@@ -5,8 +5,8 @@ import java.util.Map;
 public class NotificationFactory {
 
     private static final Map<ChannelType, NotificationStrategy> notificationFactoryMap = Map.of(
-            ChannelType.EMAIL, new EmailNotification(),
-            ChannelType.SMS, new SmsNotification(),
+            ChannelType.EMAIL, new LoggingDecorator(new EmailNotification()),
+            ChannelType.SMS, new LoggingDecorator(new SmsNotification()),
             ChannelType.PUSH, new PushNotification()
 
     );
