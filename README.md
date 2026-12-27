@@ -51,6 +51,7 @@ system-design-practice/
 ├── src/
 │   ├── Main.java
 │   └── lld/
+│       ├── concurrency/basics/
 │       ├── designpattern/
 │       ├── entity/
 │       ├── oop/
@@ -106,6 +107,7 @@ system-design-practice/
 
 ### Supporting Skills
 
+- [x] [Concurrency Basics — Phase 1A](src/lld/concurrency/basics/) — Thread, Runnable and lambda expressions
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -337,6 +339,28 @@ For each channel in `user.channelTypes()`, `NotificationService` calls `Notifica
 Both decorators implement `NotificationStrategy` and wrap one strategy. For email, the outer decorator logs once when sending starts. The inner decorator retries an `UncheckedIOException` up to twice (**three attempts total**). If the third attempt fails, it rethrows the exception and the outer decorator skips the success message.
 
 The demo sender succeeds immediately. To see retries, use a test sender that throws `UncheckedIOException` on its first two calls.
+
+### Concurrency Basics — Phase 1A
+
+Run [ConcurrencyConceptsDemo](src/lld/concurrency/basics/demo/ConcurrencyConceptsDemo.java) in IntelliJ. The main thread starts four workers. Follow each arrow to see which code runs on each worker.
+
+```mermaid
+flowchart TD
+    M["main()"] -->|start| A["t1"]
+    M -->|start| B["t2"]
+    M -->|start| C["t3"]
+    M -->|start| D["lambdaThread"]
+    A --> T["MyThread.run()"]
+    B --> R["MyTask.run() on the same task object"]
+    C --> R
+    D --> L["Runnable defined by a lambda"]
+```
+
+- **Thread** — `t1` runs the overridden `MyThread.run()`.
+- **Runnable** — `t2` and `t3` each execute the same `MyTask` instance. It has no mutable fields.
+- **Lambda** — A lambda supplies the fourth worker's `Runnable` without a separate class.
+
+`start()` lets the caller continue without waiting, so worker output can appear in any order. Try replacing `t1.start()` with `t1.run()` to see the task print `main`. Restore `start()` afterward. Calling `start()` twice on the same thread throws `IllegalThreadStateException`.
 
 ## HLD Roadmap
 
