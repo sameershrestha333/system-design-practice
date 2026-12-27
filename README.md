@@ -126,7 +126,7 @@ system-design-practice/
 - [x] [Elevator System](src/lld/problems/elevator/) — Assign the nearest elevator to a pickup and serve floor requests in first-in, first-out (FIFO) order.
   Run [ElevatorDemo](src/lld/problems/elevator/demo/ElevatorDemo.java) in IntelliJ. The selected elevator picks up a passenger on floor 3 and takes them to floor 8.
 
-- [x] [Notification System](src/lld/problems/notification/) — Select a strategy for each preferred channel and add logging to email and SMS with a decorator.
+- [x] [Notification System](src/lld/problems/notification/) — Select a strategy for each preferred channel. Log email and SMS delivery and retry email on I/O failures.
   Run [NotificationServiceDemo](src/lld/problems/notification/demo/NotificationServiceDemo.java) in IntelliJ. Compare the log messages around Sameer's email with the single line for Alex's push notification.
 
 - [ ] LRU cache
@@ -271,7 +271,7 @@ Each call to `ElevatorController.step()` moves every active elevator one floor t
 
 ### Notification System class diagram
 
-**Phase 2B — Strategy + Simple Factory + Logging Decorator**
+**Phase 2C — Strategy + Simple Factory + Logging and Retry Decorators**
 
 ```mermaid
 classDiagram
@@ -304,6 +304,13 @@ classDiagram
         +getChannelType() ChannelType
         +send(User user, String message) void
     }
+    class RetryDecorator {
+        -NotificationStrategy notificationStrategy
+        +getChannelType() ChannelType
+        +send(User user, String message) void
+    }
+    NotificationStrategy <|.. RetryDecorator
+    RetryDecorator o-- "1" NotificationStrategy : wraps
     NotificationStrategy <|.. LoggingDecorator
     LoggingDecorator o-- "1" NotificationStrategy : wraps
     NotificationService ..> NotificationFactory : looks up sender
@@ -319,9 +326,17 @@ classDiagram
     NotificationStrategy <|.. PushNotification
 ```
 
-For each channel in `user.channelTypes()`, `NotificationService` calls `NotificationFactory.getInstance(channelType)` and then `send()`. The factory wraps email and SMS in `LoggingDecorator` and returns the push sender directly.
+For each channel in `user.channelTypes()`, `NotificationService` calls `NotificationFactory.getInstance(channelType)` and then `send()`. The factory configures each channel independently.
 
-`LoggingDecorator` implements `NotificationStrategy` and wraps one strategy. It logs the channel before calling the wrapped sender and prints a success message only if `send()` returns normally.
+| Channel | Call order |
+| --- | --- |
+| Email | `LoggingDecorator` → `RetryDecorator` → `EmailNotification` |
+| SMS | `LoggingDecorator` → `SmsNotification` |
+| Push | `PushNotification` |
+
+Both decorators implement `NotificationStrategy` and wrap one strategy. For email, the outer decorator logs once when sending starts. The inner decorator retries an `UncheckedIOException` up to twice (**three attempts total**). If the third attempt fails, it rethrows the exception and the outer decorator skips the success message.
+
+The demo sender succeeds immediately. To see retries, use a test sender that throws `UncheckedIOException` on its first two calls.
 
 ## HLD Roadmap
 
