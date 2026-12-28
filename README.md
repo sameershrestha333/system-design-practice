@@ -118,6 +118,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1I](#concurrency-basics--phase-1i) — Producer and consumer with `BlockingQueue`
 - [x] [Concurrency Basics — Phase 1J](#concurrency-basics--phase-1j) — Thread pools and `ExecutorService`
 - [x] [Concurrency Basics — Phase 1K](#concurrency-basics--phase-1k) — `Callable` and `Future`
+- [x] [Concurrency Basics — Phase 1L](#concurrency-basics--phase-1l) — `CompletableFuture`
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -802,6 +803,45 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — Submit all tasks first, then collect results. Calling `get()` immediately after each submission would make main wait before submitting the next order, leaving the second worker idle.
+
+### Concurrency Basics — Phase 1L
+
+Run [CompletableFutureDemo](src/lld/concurrency/basics/demo/CompletableFutureDemo.java). Two kitchen workers prepare **six orders**. Each order has its own callback that prints a notification as soon as the order is ready.
+
+#### CompletableFuture
+
+Follow one order through three stages. The last stage prints the message and returns no value, so main saves a `CompletableFuture<Void>` for each order.
+
+```mermaid
+flowchart TD
+    A["supplyAsync() prepares the order"] -->|"Order 2"| B["thenApply() adds the status"]
+    B -->|"Order 2 is ready"| C["thenAccept() prints the notification"]
+    C --> D["Customer notified: Order 2 is ready"]
+    D --> E["The notification stage completes"]
+```
+
+#### Execution
+
+In this run, order 2 finished first. Even while main waited for order 1, the callback for order 2 could print its notification. The order of notifications can change on each run.
+
+```mermaid
+sequenceDiagram
+    participant M as Main
+    participant A as Worker 1
+    participant B as Worker 2
+    participant C as Console
+    Note over M,B: Main submits six orders to the pool and registers callbacks
+    Note over A,B: Orders 1 and 2 are in progress
+    M->>M: Join the first notification stage
+    B->>C: Customer notified: Order 2 is ready
+    A->>C: Customer notified: Order 1 is ready
+    Note over M: The second stage is already complete
+    Note over A,B: Prepare orders 3 through 6 and print notifications
+    Note over M: Finish joining all stages and close the pool
+    M->>C: Kitchen closed
+```
+
+**Interview takeaway** — In Phase 1K, main printed results in submission order using `get()`. Here, each `thenAccept()` prints its own result. The `join()` loop waits for the notifications to finish without controlling their print order.
 
 ## HLD Roadmap
 
