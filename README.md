@@ -109,6 +109,7 @@ system-design-practice/
 
 - [x] [Concurrency Basics — Phase 1A](src/lld/concurrency/basics/) — Thread, Runnable and lambda expressions
 - [x] [Concurrency Basics — Phase 1B](#concurrency-basics--phase-1b) — Thread lifecycle, `sleep()` and `join()`
+- [x] [Concurrency Basics — Phase 1C](#concurrency-basics--phase-1c) — Shared counter, race conditions and lost updates
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -424,6 +425,39 @@ flowchart TD
 ```
 
 Starting both workers before joining either lets their work overlap. Joining the email worker before starting SMS would make the tasks run one after the other.
+
+### Concurrency Basics — Phase 1C
+
+Run [RaceConditionDemo](src/lld/concurrency/basics/demo/RaceConditionDemo.java) several times. Both workers increment the same [Counter](src/lld/concurrency/basics/Counter.java) 10,000 times each. The expected total is **20,000**.
+
+#### Shared counter
+
+```mermaid
+flowchart TD
+    M["main starts both workers"] --> A["t1 • 10,000 increments"]
+    M --> B["t2 • 10,000 increments"]
+    A --> C["One shared Counter"]
+    B --> C
+    C -->|After both joins return| R["main reads the final count"]
+```
+
+#### Lost update
+
+`count++` reads, increments and writes the value. These steps can overlap across threads. Here both workers read 5 before either writes.
+
+```mermaid
+sequenceDiagram
+    participant A as t1
+    participant C as Shared counter
+    participant B as t2
+    C-->>A: Read 5
+    C-->>B: Read 5
+    A->>C: Write 6
+    B->>C: Write 6
+    Note over C: Expected 7, actual 6
+```
+
+**Interview takeaway** — `join()` makes the main thread wait for completion. It leaves `count++` unprotected, so even a run that prints 20,000 cannot prove thread safety.
 
 ## HLD Roadmap
 
