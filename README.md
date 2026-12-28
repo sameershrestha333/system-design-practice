@@ -116,6 +116,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1G](#concurrency-basics--phase-1g) — Limit concurrent access with `Semaphore`
 - [x] [Concurrency Basics — Phase 1H](#concurrency-basics--phase-1h) — Producer and consumer with `wait()` and `notifyAll()`
 - [x] [Concurrency Basics — Phase 1I](#concurrency-basics--phase-1i) — Producer and consumer with `BlockingQueue`
+- [x] [Concurrency Basics — Phase 1J](#concurrency-basics--phase-1j) — Thread pools and `ExecutorService`
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -703,6 +704,54 @@ sequenceDiagram
 **Reading the output** — Both threads print after their queue operations. The kitchen can print `Consumed : 1` before the kiosk prints `Produced : 1`, even though the kiosk added order 1 first.
 
 **Interview takeaway** — A bounded `BlockingQueue` provides backpressure. When both slots are full, `put()` makes the producer wait until the consumer frees a slot.
+
+### Concurrency Basics — Phase 1J
+
+Run [ThreadPoolDemo](src/lld/concurrency/basics/demo/ThreadPoolDemo.java). The kitchen submits **six orders** as separate `Runnable` tasks. Watch the same **two worker names** appear across multiple orders.
+
+#### Thread pool
+
+`Executors.newFixedThreadPool(2)` runs up to two tasks at once. When both workers are busy, new orders wait in the pool's queue until a worker is free.
+
+```mermaid
+flowchart TD
+    M["main submits 6 orders"] -->|"execute(task)"| P["Fixed thread pool"]
+    P -->|Worker available| W["Worker prepares one order"]
+    P -->|Both busy| Q["Queue pending orders"]
+    Q -->|Worker becomes free| W
+    W -->|Take next queued order| W
+```
+
+#### Execution
+
+Here is one possible assignment. Each worker can start its next order as soon as it finishes the previous one. The workers do not need to finish in pairs.
+
+```mermaid
+sequenceDiagram
+    participant M as Main
+    participant E as ExecutorService
+    participant A as Worker 1
+    participant B as Worker 2
+    M->>E: Submit orders 1 through 6
+    E->>A: Order 1
+    E->>B: Order 2
+    M->>E: close() at end of try block
+    Note over M: Wait for termination
+    A-->>E: Finished 1
+    E->>A: Order 3
+    B-->>E: Finished 2
+    E->>B: Order 4
+    A-->>E: Finished 3
+    E->>A: Order 5
+    B-->>E: Finished 4
+    E->>B: Order 6
+    A-->>E: Finished 5
+    B-->>E: Finished 6
+    E-->>M: Pool terminated
+    Note over M: Kitchen closed
+```
+
+**Interview takeaway** — Phase 1I limited the queue to two waiting orders. Here the limit applies to two active workers. The fixed pool uses an unbounded queue, so pending orders can accumulate if they arrive faster than workers finish them.
 
 ## HLD Roadmap
 
