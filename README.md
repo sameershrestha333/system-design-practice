@@ -113,6 +113,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1D](#concurrency-basics--phase-1d) — Critical section and `synchronized`
 - [x] [Concurrency Basics — Phase 1E](#concurrency-basics--phase-1e) — Thread-safe increments with `AtomicInteger`
 - [x] [Concurrency Basics — Phase 1F](#concurrency-basics--phase-1f) — Explicit locking with `ReentrantLock`
+- [x] [Concurrency Basics — Phase 1G](#concurrency-basics--phase-1g) — Limit concurrent access with `Semaphore`
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -572,6 +573,50 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — Use `synchronized` for simple critical sections. Choose `ReentrantLock` when you need more control, such as a timeout when acquiring the lock.
+
+### Concurrency Basics — Phase 1G
+
+Run [SemaphoreDemo](src/lld/concurrency/basics/demo/SemaphoreDemo.java). Three cars share one [ParkingArea](src/lld/concurrency/basics/ParkingArea.java) with **two spots**. Any two cars can park first. The third waits if both spots are taken.
+
+#### Semaphore
+
+Each permit in `Semaphore(2)` represents one parking spot. A car holds its permit while it sleeps for one second. The `finally` block returns the permit even if the sleep is interrupted.
+
+```mermaid
+flowchart TD
+    A["Car arrives"] --> B["spots.acquire()"]
+    B --> C{"Permit available?"}
+    C -->|No| W["Wait for a permit"]
+    C -->|Yes| P["Park with one permit"]
+    W -->|Permit acquired| P
+    P --> R["Leave and call spots.release() in finally"]
+```
+
+#### Execution
+
+In this run, Car 3 parks as soon as Car 1 leaves. Car 2 can stay parked.
+
+```mermaid
+sequenceDiagram
+    participant A as Car 1
+    participant B as Car 2
+    participant S as Semaphore
+    participant C as Car 3
+    Note over S: 2 permits available
+    A->>S: acquire()
+    S-->>A: Park (1 permit left)
+    B->>S: acquire()
+    S-->>B: Park (0 permits left)
+    C->>S: acquire()
+    Note over C: Waiting for a spot
+    A->>S: release()
+    S-->>C: Park (0 permits left)
+    B->>S: release()
+    C->>S: release()
+    Note over S: 2 permits available again
+```
+
+**Interview takeaway** — Use `ReentrantLock` when only one thread may enter a critical section. Use `Semaphore` to limit how many threads can use a resource at once.
 
 ## HLD Roadmap
 
