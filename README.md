@@ -112,6 +112,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1C](#concurrency-basics--phase-1c) — Shared counter, race conditions and lost updates
 - [x] [Concurrency Basics — Phase 1D](#concurrency-basics--phase-1d) — Critical section and `synchronized`
 - [x] [Concurrency Basics — Phase 1E](#concurrency-basics--phase-1e) — Thread-safe increments with `AtomicInteger`
+- [x] [Concurrency Basics — Phase 1F](#concurrency-basics--phase-1f) — Explicit locking with `ReentrantLock`
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -532,6 +533,45 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — Use `AtomicInteger` for a single counter. Use a shared lock when several related updates must happen together. Separate calls to `get()` and `set()` can still lose an increment.
+
+### Concurrency Basics — Phase 1F
+
+Run [LockCounterDemo](src/lld/concurrency/basics/demo/LockCounterDemo.java). Both workers increment the same [LockCounter](src/lld/concurrency/basics/LockCounter.java) 10,000 times each. After both `join()` calls return, `main` reads **20,000**.
+
+#### ReentrantLock
+
+Both workers use the same lock. Only the worker holding it can execute `count++`. The `finally` block releases the lock even if the protected code throws an exception.
+
+```mermaid
+flowchart TD
+    A["t1"] --> L["lock.lock()"]
+    B["t2"] --> L
+    L -->|Lock acquired| C["try: count++"]
+    C --> R["finally: lock.unlock()"]
+```
+
+#### Execution
+
+Start at 5 again. Here `t2` calls `lock()` while `t1` holds the lock. Once `t1` releases it, `t2` can increment the updated value.
+
+```mermaid
+sequenceDiagram
+    participant A as t1
+    participant L as Shared ReentrantLock
+    participant B as t2
+    A->>L: lock()
+    L-->>A: Lock acquired
+    B->>L: lock()
+    Note over B: Waiting for the lock
+    Note over A: Increment 5 to 6
+    A->>L: unlock()
+    L-->>B: Lock acquired
+    Note over B: Increment 6 to 7
+    B->>L: unlock()
+    Note over A,B: Expected 7, actual 7
+```
+
+**Interview takeaway** — Use `synchronized` for simple critical sections. Choose `ReentrantLock` when you need more control, such as a timeout when acquiring the lock.
 
 ## HLD Roadmap
 
