@@ -110,6 +110,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1A](src/lld/concurrency/basics/) — Thread, Runnable and lambda expressions
 - [x] [Concurrency Basics — Phase 1B](#concurrency-basics--phase-1b) — Thread lifecycle, `sleep()` and `join()`
 - [x] [Concurrency Basics — Phase 1C](#concurrency-basics--phase-1c) — Shared counter, race conditions and lost updates
+- [x] [Concurrency Basics — Phase 1D](#concurrency-basics--phase-1d) — Critical section and `synchronized`
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -458,6 +459,44 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — `join()` makes the main thread wait for completion. It leaves `count++` unprotected, so even a run that prints 20,000 cannot prove thread safety.
+
+### Concurrency Basics — Phase 1D
+
+Run [SynchronizedRaceConditionDemo](src/lld/concurrency/basics/demo/SynchronizedRaceConditionDemo.java). Both workers increment the same [SynchronizedCounter](src/lld/concurrency/basics/SynchronizedCounter.java) 10,000 times each. After both workers finish, the count is **20,000**.
+
+#### Synchronization
+
+The critical section is `count++`. Both workers use the same counter object's lock, so only one can read, increment and write the value at a time.
+
+```mermaid
+flowchart TD
+    A["t1"] --> L["Acquire the shared counter lock"]
+    B["t2"] --> L
+    L --> C["Critical section: count++"]
+    C --> R["Release the lock"]
+```
+
+#### Execution
+
+Replay the Phase 1C example starting at 5. Here `t1` gets the lock first, so `t2` reads 6 after `t1` releases it.
+
+```mermaid
+sequenceDiagram
+    participant A as t1
+    participant C as Shared counter
+    participant B as t2
+    A->>C: Acquire lock
+    C-->>A: Read 5
+    B->>C: Try to acquire lock
+    Note over B: BLOCKED
+    A->>C: Write 6 and release lock
+    B->>C: Acquire lock
+    C-->>B: Read 6
+    B->>C: Write 7 and release lock
+    Note over C: Expected 7, actual 7
+```
+
+**Interview takeaway** — `synchronized (this)` prevents lost updates. Both `join()` calls ensure that main reads the final count after both workers finish.
 
 ## HLD Roadmap
 
