@@ -117,6 +117,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1H](#concurrency-basics--phase-1h) — Producer and consumer with `wait()` and `notifyAll()`
 - [x] [Concurrency Basics — Phase 1I](#concurrency-basics--phase-1i) — Producer and consumer with `BlockingQueue`
 - [x] [Concurrency Basics — Phase 1J](#concurrency-basics--phase-1j) — Thread pools and `ExecutorService`
+- [x] [Concurrency Basics — Phase 1K](#concurrency-basics--phase-1k) — `Callable` and `Future`
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -752,6 +753,55 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — Phase 1I limited the queue to two waiting orders. Here the limit applies to two active workers. The fixed pool uses an unbounded queue, so pending orders can accumulate if they arrive faster than workers finish them.
+
+### Concurrency Basics — Phase 1K
+
+Run [CallableThreadPoolDemo](src/lld/concurrency/basics/demo/CallableThreadPoolDemo.java). The same **two kitchen workers** prepare **six orders**. Each worker prints when it starts an order and returns a message when it finishes. The main thread prints the returned messages.
+
+#### Callable and Future
+
+Each `Callable<String>` prepares one order. Calling `submit(task)` gives main a `Future<String>` immediately. Calling `get()` waits only if the result is still pending.
+
+```mermaid
+flowchart TD
+    M["Main submits one Callable per order"] --> E["ExecutorService"]
+    E -->|Returns a Future| F["Main saves it in the list"]
+    E -->|Schedules the task| W["Worker prepares the order"]
+    W -->|Returns a String| R["Result available in the Future"]
+    F -->|After all six submissions| G["Main calls get on each Future in order"]
+    R --> G
+    G --> P["Print the finished message"]
+```
+
+#### Execution
+
+In this example, order 2 finishes first. Main is waiting for order 1, so it still prints **order 1 before order 2**. The workers can keep preparing other orders while main waits.
+
+```mermaid
+sequenceDiagram
+    participant M as Main
+    participant E as ExecutorService
+    participant A as Worker 1
+    participant B as Worker 2
+    loop Orders 1 through 6
+        M->>E: submit(task)
+        E-->>M: Save the returned Future
+    end
+    Note over A,B: Orders 1 and 2 are in progress
+    M->>M: Wait on future1.get()
+    B-->>E: Order 2 ready
+    E->>B: Start order 3
+    A-->>E: Order 1 ready
+    M->>M: Print result 1
+    M->>M: future2.get() returns immediately
+    M->>M: Print result 2
+    Note over M: Collect results 3 through 6 in order
+    M->>E: Close the pool
+    E-->>M: Pool terminated
+    Note over M: Kitchen closed
+```
+
+**Interview takeaway** — Submit all tasks first, then collect results. Calling `get()` immediately after each submission would make main wait before submitting the next order, leaving the second worker idle.
 
 ## HLD Roadmap
 
