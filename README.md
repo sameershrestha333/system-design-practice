@@ -114,6 +114,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1E](#concurrency-basics--phase-1e) — Thread-safe increments with `AtomicInteger`
 - [x] [Concurrency Basics — Phase 1F](#concurrency-basics--phase-1f) — Explicit locking with `ReentrantLock`
 - [x] [Concurrency Basics — Phase 1G](#concurrency-basics--phase-1g) — Limit concurrent access with `Semaphore`
+- [x] [Concurrency Basics — Phase 1H](#concurrency-basics--phase-1h) — Producer and consumer with `wait()` and `notifyAll()`
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -617,6 +618,50 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — Use `ReentrantLock` when only one thread may enter a critical section. Use `Semaphore` to limit how many threads can use a resource at once.
+
+### Concurrency Basics — Phase 1H
+
+Run [ProducerConsumerDemo](src/lld/concurrency/basics/demo/ProducerConsumerDemo.java). The kiosk produces **six orders**. The kitchen takes them in FIFO order (1 through 6) from a shared [OrderBuffer](src/lld/concurrency/basics/OrderBuffer.java) that holds **two orders** at most.
+
+#### Producer and consumer
+
+Both methods synchronize on the same buffer. The producer waits only when the queue is full. The consumer can take an order as soon as one is available and it holds the lock.
+
+```mermaid
+flowchart TD
+    P["Producer: put(order)"] --> F{"Buffer full?"}
+    F -->|Yes| W["Wait for space"]
+    W -->|Reacquire lock| F
+    F -->|No| A["Add order at the back"]
+    C["Consumer: take()"] --> E{"Buffer empty?"}
+    E -->|Yes| V["Wait for an order"]
+    V -->|Reacquire lock| E
+    E -->|No| R["Remove oldest order"]
+    A --> N["notifyAll()"]
+    R --> N
+```
+
+#### Execution
+
+In this example, the kitchen takes order 1 before the kiosk adds order 2. In another run, the kiosk could acquire the lock again first and fill both slots.
+
+```mermaid
+sequenceDiagram
+    participant P as Kiosk
+    participant B as OrderBuffer
+    participant C as Kitchen
+    C->>B: take()
+    Note over C: Empty buffer, wait and release lock
+    P->>B: put(1)
+    B-->>C: notifyAll()
+    Note over P: put(1) returns and releases the lock
+    Note over C: Reacquire lock and recheck queue
+    B-->>C: take() returns order 1
+    P->>B: put(2)
+    Note over B: Only order 2 remains
+```
+
+**Interview takeaway** — `wait()` releases the monitor. `notifyAll()` wakes waiting threads without handing over the lock. Each thread must reacquire it and recheck its condition in a `while` loop.
 
 ## HLD Roadmap
 
