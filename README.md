@@ -115,6 +115,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1F](#concurrency-basics--phase-1f) — Explicit locking with `ReentrantLock`
 - [x] [Concurrency Basics — Phase 1G](#concurrency-basics--phase-1g) — Limit concurrent access with `Semaphore`
 - [x] [Concurrency Basics — Phase 1H](#concurrency-basics--phase-1h) — Producer and consumer with `wait()` and `notifyAll()`
+- [x] [Concurrency Basics — Phase 1I](#concurrency-basics--phase-1i) — Producer and consumer with `BlockingQueue`
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -662,6 +663,46 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — `wait()` releases the monitor. `notifyAll()` wakes waiting threads without handing over the lock. Each thread must reacquire it and recheck its condition in a `while` loop.
+
+### Concurrency Basics — Phase 1I
+
+Run [BlockingQueueDemo](src/lld/concurrency/basics/demo/BlockingQueueDemo.java). The kiosk sends **six orders** through an `ArrayBlockingQueue` with **two slots**. The kitchen takes orders 1 through 6 in FIFO order and spends one second preparing each one.
+
+#### BlockingQueue
+
+The queue handles the waiting and notification we wrote by hand in Phase 1H. The kiosk waits for space when the queue is full. The kitchen waits for an order when the queue is empty.
+
+```mermaid
+flowchart LR
+    P["Kiosk"] -->|"put() waits if full"| Q["FIFO queue: 2 slots"]
+    Q -->|"take() waits if empty"| C["Kitchen"]
+    C --> D["Prepare order"]
+```
+
+#### Execution
+
+Here the kiosk fills both slots before the kitchen starts. Taking order 1 frees a slot immediately, so the kiosk can add order 3 while the kitchen prepares order 1.
+
+```mermaid
+sequenceDiagram
+    participant P as Kiosk
+    participant Q as ArrayBlockingQueue
+    participant C as Kitchen
+    P->>Q: put(1)
+    P->>Q: put(2)
+    Note over Q: Full with orders 1 and 2
+    P->>Q: put(3)
+    Note over P: Waiting for space
+    C->>Q: take()
+    Q-->>C: Order 1
+    Note over C: Prepare order 1
+    Q-->>P: put(3) completes
+    Note over Q: Orders 2 and 3 remain
+```
+
+**Reading the output** — Both threads print after their queue operations. The kitchen can print `Consumed : 1` before the kiosk prints `Produced : 1`, even though the kiosk added order 1 first.
+
+**Interview takeaway** — A bounded `BlockingQueue` provides backpressure. When both slots are full, `put()` makes the producer wait until the consumer frees a slot.
 
 ## HLD Roadmap
 
