@@ -111,6 +111,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1B](#concurrency-basics--phase-1b) — Thread lifecycle, `sleep()` and `join()`
 - [x] [Concurrency Basics — Phase 1C](#concurrency-basics--phase-1c) — Shared counter, race conditions and lost updates
 - [x] [Concurrency Basics — Phase 1D](#concurrency-basics--phase-1d) — Critical section and `synchronized`
+- [x] [Concurrency Basics — Phase 1E](#concurrency-basics--phase-1e) — Thread-safe increments with `AtomicInteger`
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -497,6 +498,40 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — `synchronized (this)` prevents lost updates. Both `join()` calls ensure that main reads the final count after both workers finish.
+
+### Concurrency Basics — Phase 1E
+
+Run [AtomicCounterDemo](src/lld/concurrency/basics/demo/AtomicCounterDemo.java). Both workers increment the same [AtomicCounter](src/lld/concurrency/basics/AtomicCounter.java) 10,000 times each. After both workers finish, the count is **20,000**.
+
+#### AtomicInteger
+
+Both workers call `incrementAndGet()` on one shared `AtomicInteger`. Each call updates the count in a single atomic operation, so neither worker can overwrite the other's increment.
+
+```mermaid
+flowchart TD
+    A["t1 • 10,000 calls"] -->|incrementAndGet| C["Shared AtomicInteger"]
+    B["t2 • 10,000 calls"] -->|incrementAndGet| C
+    C -->|After both joins return| R["main reads 20,000"]
+```
+
+#### Execution
+
+Start at 5 again. In this example, `t1` increments first. Either worker can go first, and both increments count.
+
+```mermaid
+sequenceDiagram
+    participant A as t1
+    participant C as Shared AtomicInteger
+    participant B as t2
+    Note over C: Initial value 5
+    A->>C: incrementAndGet()
+    C-->>A: Returns 6
+    B->>C: incrementAndGet()
+    C-->>B: Returns 7
+    Note over C: Expected 7, actual 7
+```
+
+**Interview takeaway** — Use `AtomicInteger` for a single counter. Use a shared lock when several related updates must happen together. Separate calls to `get()` and `set()` can still lose an increment.
 
 ## HLD Roadmap
 
