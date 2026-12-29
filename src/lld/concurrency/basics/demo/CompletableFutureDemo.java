@@ -25,9 +25,15 @@ public class CompletableFutureDemo {
                         throw new CompletionException(e);
                     }
 
+                    // Simulate a failure for one order.
+                    if (order == 2) {
+                        throw new IllegalStateException("Oven unavailable");
+                    }
+
                     return "Order " + order;
                 }, executor)
                         .thenApply(result -> result + " is ready")
+                        .exceptionally(error -> "Order " + order + " failed. Please reorder.")
                         .thenAccept(message -> System.out.println("Customer notified: " + message));
 
                 futures.add(future);

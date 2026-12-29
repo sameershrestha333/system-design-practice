@@ -118,7 +118,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1I](#concurrency-basics--phase-1i) — Producer and consumer with `BlockingQueue`
 - [x] [Concurrency Basics — Phase 1J](#concurrency-basics--phase-1j) — Thread pools and `ExecutorService`
 - [x] [Concurrency Basics — Phase 1K](#concurrency-basics--phase-1k) — `Callable` and `Future`
-- [x] [Concurrency Basics — Phase 1L](#concurrency-basics--phase-1l) — `CompletableFuture`
+- [x] [Concurrency Basics — Phase 1L](#concurrency-basics--phase-1l) — `CompletableFuture` and `exceptionally()`
 - [x] [Concurrency Basics — Phase 1M](#concurrency-basics--phase-1m) — Deadlock and deadlock prevention
 - [ ] Data structures and algorithms
 - [ ] Schema design
@@ -807,23 +807,24 @@ sequenceDiagram
 
 ### Concurrency Basics — Phase 1L
 
-Run [CompletableFutureDemo](src/lld/concurrency/basics/demo/CompletableFutureDemo.java). Two kitchen workers prepare **six orders**. Each order has its own callback that prints a notification as soon as the order is ready.
+Run [CompletableFutureDemo](src/lld/concurrency/basics/demo/CompletableFutureDemo.java). Two kitchen workers handle **six orders**. Order 2 deliberately throws an `IllegalStateException` to simulate an unavailable oven. The other five orders succeed.
 
-#### CompletableFuture
+#### CompletableFuture and exception handling
 
-Follow one order through three stages. The last stage prints the message and returns no value, so main saves a `CompletableFuture<Void>` for each order.
+On success, `thenApply()` builds the ready message. When order 2 fails, Java skips `thenApply()` and runs `exceptionally()` to produce a fallback message. Either way, `thenAccept()` prints the notification.
 
 ```mermaid
 flowchart TD
-    A["supplyAsync() prepares the order"] -->|"Order 2"| B["thenApply() adds the status"]
-    B -->|"Order 2 is ready"| C["thenAccept() prints the notification"]
-    C --> D["Customer notified: Order 2 is ready"]
-    D --> E["The notification stage completes"]
+    A["supplyAsync() prepares an order"] -->|Success| B["thenApply() builds the ready message"]
+    A -->|Oven unavailable| C["exceptionally() supplies a fallback"]
+    B -->|"Order 1 is ready"| D["thenAccept() prints the notification"]
+    C -->|"Order 2 failed. Please reorder."| D
+    D --> E["Notification stage completes"]
 ```
 
 #### Execution
 
-In this run, order 2 finished first. Even while main waited for order 1, the callback for order 2 could print its notification. The order of notifications can change on each run.
+In this run, order 2 printed its failure message before order 1 was ready. Main calls `join()` on each `CompletableFuture<Void>` in submission order, but the callbacks can print in any order.
 
 ```mermaid
 sequenceDiagram
@@ -831,18 +832,18 @@ sequenceDiagram
     participant A as Worker 1
     participant B as Worker 2
     participant C as Console
-    Note over M,B: Main submits six orders to the pool and registers callbacks
-    Note over A,B: Orders 1 and 2 are in progress
-    M->>M: Join the first notification stage
-    B->>C: Customer notified: Order 2 is ready
+    Note over M,B: Submit six orders and register callbacks
+    M->>M: Wait for the first notification
+    B->>B: Order 2 fails and exceptionally() returns a fallback
+    B->>C: Customer notified: Order 2 failed. Please reorder.
+    A->>A: thenApply() builds the ready message
     A->>C: Customer notified: Order 1 is ready
-    Note over M: The second stage is already complete
     Note over A,B: Prepare orders 3 through 6 and print notifications
     Note over M: Finish joining all stages and close the pool
     M->>C: Kitchen closed
 ```
 
-**Interview takeaway** — In Phase 1K, main printed results in submission order using `get()`. Here, each `thenAccept()` prints its own result. The `join()` loop waits for the notifications to finish without controlling their print order.
+**Interview takeaway** — `exceptionally()` lets the next stage continue with a fallback value. It does not retry the failed order.
 
 ### Concurrency Basics — Phase 1M
 
