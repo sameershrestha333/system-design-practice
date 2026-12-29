@@ -119,6 +119,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1J](#concurrency-basics--phase-1j) — Thread pools and `ExecutorService`
 - [x] [Concurrency Basics — Phase 1K](#concurrency-basics--phase-1k) — `Callable` and `Future`
 - [x] [Concurrency Basics — Phase 1L](#concurrency-basics--phase-1l) — `CompletableFuture`
+- [x] [Concurrency Basics — Phase 1M](#concurrency-basics--phase-1m) — Deadlock and deadlock prevention
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -842,6 +843,47 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — In Phase 1K, main printed results in submission order using `get()`. Here, each `thenAccept()` prints its own result. The `join()` loop waits for the notifications to finish without controlling their print order.
+
+### Concurrency Basics — Phase 1M
+
+Run [DeadlockDemo](src/lld/concurrency/basics/demo/DeadlockDemo.java). Two cooks need both the oven and the mixer. Each cook locks a different resource first, then sleeps for two seconds **while holding that lock**.
+
+#### Deadlock
+
+If both cooks acquire their first lock before either requests the second, each waits for the other to release a lock. Both threads stay `BLOCKED`. Use **Stop** in IntelliJ to end the demo if it hangs.
+
+```mermaid
+flowchart LR
+    A["Cook 1"] -->|Waits for| M["Mixer"]
+    M -->|Held by| B["Cook 2"]
+    B -->|Waits for| O["Oven"]
+    O -->|Held by| A
+```
+
+#### Deadlock prevention
+
+To try the fix, change Cook 2 to lock the **oven first, then the mixer**, just like Cook 1. Update its print statements to match. Here is one possible execution after that change.
+
+```mermaid
+sequenceDiagram
+    participant A as Cook 1
+    participant O as Oven
+    participant M as Mixer
+    participant B as Cook 2
+    A->>O: Lock oven
+    B->>O: Request oven
+    Note over B: Waits without holding the mixer
+    A->>M: Lock mixer
+    A-->>M: Release mixer
+    A-->>O: Release oven
+    O-->>B: Oven lock acquired
+    B->>M: Lock mixer
+    B-->>M: Release mixer
+    B-->>O: Release oven
+    Note over A,B: Both cooks finish
+```
+
+**Interview takeaway** — Consistent lock ordering prevents circular wait. A cook waiting for the oven cannot hold the mixer that the other cook needs.
 
 ## HLD Roadmap
 
