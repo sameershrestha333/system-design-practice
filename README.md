@@ -121,6 +121,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1L](#concurrency-basics--phase-1l) — `CompletableFuture` and `exceptionally()`
 - [x] [Concurrency Basics — Phase 1M](#concurrency-basics--phase-1m) — Deadlock and deadlock prevention
 - [x] [Concurrency Basics — Phase 1N](#concurrency-basics--phase-1n) — `volatile` and memory visibility
+- [x] [Concurrency Basics — Phase 1O](#concurrency-basics--phase-1o) — `ReadWriteLock` and shared menu prices
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -929,6 +930,55 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — Use `volatile` for a shared stop flag. It makes updates visible but cannot make a check and an update atomic. For example, two drivers could both see a free parking spot before either reserves it.
+
+### Concurrency Basics — Phase 1O
+
+Run [ReadWriteLockDemo](src/lld/concurrency/basics/demo/ReadWriteLockDemo.java). Two customers read a menu price while an admin updates it from $10 to $15.
+
+#### ReadWriteLock
+
+Customers can hold the read lock together. The admin needs the write lock to change the price. Both locks belong to the same `ReentrantReadWriteLock`.
+
+```mermaid
+flowchart TD
+    A["Access the menu price"] --> B{"Read or update?"}
+    B -->|Read| C["Customer acquires the read lock"]
+    B -->|Update| D["Admin acquires the write lock"]
+    C --> E["Other readers can read at the same time"]
+    D --> F["Other readers and writers must wait"]
+    E --> G["Release the lock in finally"]
+    F --> G
+```
+
+#### Execution example
+
+In this example, both customers read before the admin updates the price. A customer who reads after the update sees $15. The main thread calls `join()` on all three threads before its final read, so it always sees $15.
+
+```mermaid
+sequenceDiagram
+    participant C1 as Customer 1
+    participant C2 as Customer 2
+    participant L as Menu price lock
+    participant A as Admin
+    participant M as Main
+    C1->>L: Acquire read lock
+    C2->>L: Acquire read lock
+    A->>L: Request write lock
+    Note over L,A: Admin waits for both readers
+    C1->>C1: Read $10
+    C1->>L: Release read lock
+    C2->>C2: Read $10
+    C2->>L: Release read lock
+    L-->>A: Grant write lock
+    A->>A: Update price to $15
+    A->>L: Release write lock
+    Note over M: All three join() calls have returned
+    M->>L: Acquire read lock
+    M->>M: Read $15
+    M->>L: Release read lock
+```
+
+**Interview takeaway** — Use `ReadWriteLock` when many threads can safely read shared data together but updates require exclusive access.
 
 ## HLD Roadmap
 
