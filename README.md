@@ -120,6 +120,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1K](#concurrency-basics--phase-1k) — `Callable` and `Future`
 - [x] [Concurrency Basics — Phase 1L](#concurrency-basics--phase-1l) — `CompletableFuture` and `exceptionally()`
 - [x] [Concurrency Basics — Phase 1M](#concurrency-basics--phase-1m) — Deadlock and deadlock prevention
+- [x] [Concurrency Basics — Phase 1N](#concurrency-basics--phase-1n) — `volatile` and memory visibility
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -885,6 +886,49 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — Consistent lock ordering prevents circular wait. A cook waiting for the oven cannot hold the mixer that the other cook needs.
+
+### Concurrency Basics — Phase 1N
+
+Run [VolatileDemo](src/lld/concurrency/basics/demo/VolatileDemo.java). The manager (main thread) closes the kitchen by setting `kitchenOpen` to `false`. The cook checks this shared flag to decide when to stop.
+
+#### Volatile flag
+
+Without `volatile` or another synchronization mechanism, the cook might keep reading `true`. With `volatile`, the cook sees `false` on its next read after the manager writes it.
+
+```mermaid
+flowchart TD
+    A["Manager writes kitchenOpen = false"] --> B{"How is the flag shared?"}
+    B -->|Plain boolean without synchronization| C["Cook may keep seeing true"]
+    B -->|Volatile boolean| D["Cook reads false on the next check"]
+    D --> E["Cook exits the loop"]
+```
+
+#### Memory visibility in action
+
+The short sleep gives the cook time to start. `Thread.onSpinWait()` hints to the JVM that the cook is spinning. Neither provides visibility. The volatile flag does.
+
+```mermaid
+sequenceDiagram
+    participant M as Manager
+    participant F as Volatile flag
+    participant C as Cook
+    M->>C: start()
+    Note over M: Sleep for 100 ms
+    loop While the kitchen is open
+        C->>F: Read kitchenOpen
+        F-->>C: true
+    end
+    M->>M: Print Manager closes the kitchen
+    M->>F: Write false
+    M->>M: Call cook.join()
+    C->>F: Read kitchenOpen
+    F-->>C: false
+    C->>C: Print Cook stopped
+    C-->>M: Cook thread terminates
+    M->>M: Print Shift ended
+```
+
+**Interview takeaway** — Use `volatile` for a shared stop flag. It makes updates visible but cannot make a check and an update atomic. For example, two drivers could both see a free parking spot before either reserves it.
 
 ## HLD Roadmap
 
