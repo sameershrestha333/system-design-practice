@@ -122,6 +122,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1M](#concurrency-basics--phase-1m) — Deadlock and deadlock prevention
 - [x] [Concurrency Basics — Phase 1N](#concurrency-basics--phase-1n) — `volatile` and memory visibility
 - [x] [Concurrency Basics — Phase 1O](#concurrency-basics--phase-1o) — `ReadWriteLock` and shared menu prices
+- [x] [Concurrency Basics — Phase 1P](#concurrency-basics--phase-1p) — `ConcurrentHashMap` and parking reservations
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -979,6 +980,55 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — Use `ReadWriteLock` when many threads can safely read shared data together but updates require exclusive access.
+
+### Concurrency Basics — Phase 1P
+
+Run [ConcurrentHashMapDemo](src/lld/concurrency/basics/demo/ConcurrentHashMapDemo.java). Two customers try to reserve parking spot A1. Either customer can win, but only one gets the spot.
+
+#### ConcurrentHashMap
+
+With separate `containsKey()` and `put()` calls, both customers could see A1 as available before either books it. `putIfAbsent("A1", customer)` checks and reserves the spot in one atomic operation.
+
+```mermaid
+flowchart TD
+    A["Customer tries to book A1"] --> B{"What does putIfAbsent return?"}
+    B -->|null| C["A1 was free"]
+    C --> D["This customer reserved A1"]
+    B -->|Existing customer| E["A1 was already booked"]
+    E --> F["Keep the original reservation"]
+```
+
+#### Execution example
+
+Here, Customer 1 reserves A1 first. The two customer messages can print in either order. The main thread waits for both threads with `join()` before printing the owner.
+
+```mermaid
+sequenceDiagram
+    participant C1 as Customer 1
+    participant B as Bookings
+    participant C2 as Customer 2
+    participant M as Main
+    Note over B: A1 is available
+    C1->>B: putIfAbsent(A1, Customer 1)
+    B-->>C1: null
+    Note over B: A1 belongs to Customer 1
+    C2->>B: putIfAbsent(A1, Customer 2)
+    B-->>C2: Customer 1
+    Note over M: Both join() calls have returned
+    M->>B: get(A1)
+    B-->>M: Customer 1
+```
+
+#### Four interview points
+
+| Feature | What it means |
+|---|---|
+| Fine-grained updates | Java 21 uses atomic operations and bucket-level locking so updates to different buckets can proceed concurrently. |
+| Generally lock-free reads | A `get()` normally reads a value without acquiring a lock. |
+| No null keys or values | A `null` result from `get()` means the key has no mapping. |
+| Weakly consistent iteration | Iterators can see some concurrent changes and miss others. They do not throw `ConcurrentModificationException` because of those updates. |
+
+**Interview takeaway** — Use `putIfAbsent()` when only the first reservation should succeed. This protects customers sharing one map in a single JVM. Across servers, enforce uniqueness in a shared store.
 
 ## HLD Roadmap
 
