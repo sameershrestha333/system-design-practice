@@ -123,6 +123,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1N](#concurrency-basics--phase-1n) — `volatile` and memory visibility
 - [x] [Concurrency Basics — Phase 1O](#concurrency-basics--phase-1o) — `ReadWriteLock` and shared menu prices
 - [x] [Concurrency Basics — Phase 1P](#concurrency-basics--phase-1p) — `ConcurrentHashMap` and parking reservations
+- [x] [Concurrency Basics — Phase 1Q](#concurrency-basics--phase-1q) — `CountDownLatch` and order pickup
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -1029,6 +1030,52 @@ sequenceDiagram
 | Weakly consistent iteration | Iterators can see some concurrent changes and miss others. They do not throw `ConcurrentModificationException` because of those updates. |
 
 **Interview takeaway** — Use `putIfAbsent()` when only the first reservation should succeed. This protects customers sharing one map in a single JVM. Across servers, enforce uniqueness in a shared store.
+
+### Concurrency Basics — Phase 1Q
+
+Run [CountDownLatchDemo](src/lld/concurrency/basics/demo/CountDownLatchDemo.java). A customer orders a sandwich and a coffee. The kiosk announces pickup only when both items are ready.
+
+#### CountDownLatch
+
+The latch starts at 2 because the order needs two signals. The cook and barista each call `countDown()` once. The main thread calls `await()`, which returns when the count reaches zero.
+
+```mermaid
+flowchart TD
+    A["Order placed • Count = 2"] --> B["Cook prepares sandwich"]
+    A --> C["Barista prepares coffee"]
+    B --> D["Cook calls countDown()"]
+    C --> E["Barista calls countDown()"]
+    D --> F["Both signals received • Count = 0"]
+    E --> F
+    F --> G["Main thread returns from await()"]
+    G --> H["Order ready for pickup"]
+```
+
+#### Execution example
+
+The cook finishes first in this example. The coffee could be ready first, but the pickup message always prints last.
+
+```mermaid
+sequenceDiagram
+    participant M as Main
+    participant C as Cook
+    participant B as Barista
+    participant L as CountDownLatch
+    M->>L: Initialize count to 2
+    M->>C: start()
+    M->>B: start()
+    M->>L: await()
+    C->>C: Print Sandwich ready
+    C->>L: countDown()
+    Note over L: Count = 1
+    B->>B: Print Coffee ready
+    B->>L: countDown()
+    Note over L: Count = 0
+    L-->>M: await() returns
+    M->>M: Print Order ready for pickup
+```
+
+**Interview takeaway** — `join()` waits for a thread to finish. `await()` waits for the required number of signals. A latch cannot be reset, so each new order needs its own latch.
 
 ## HLD Roadmap
 
