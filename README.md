@@ -124,6 +124,7 @@ system-design-practice/
 - [x] [Concurrency Basics — Phase 1O](#concurrency-basics--phase-1o) — `ReadWriteLock` and shared menu prices
 - [x] [Concurrency Basics — Phase 1P](#concurrency-basics--phase-1p) — `ConcurrentHashMap` and parking reservations
 - [x] [Concurrency Basics — Phase 1Q](#concurrency-basics--phase-1q) — `CountDownLatch` and order pickup
+- [x] [Concurrency Basics — Phase 1R](#concurrency-basics--phase-1r) — Virtual threads and order status checks (Java 21)
 - [ ] Data structures and algorithms
 - [ ] Schema design
 - [ ] Testing and edge cases
@@ -1076,6 +1077,52 @@ sequenceDiagram
 ```
 
 **Interview takeaway** — `join()` waits for a thread to finish. `await()` waits for the required number of signals. A latch cannot be reset, so each new order needs its own latch.
+
+### Concurrency Basics — Phase 1R
+
+Run [VirtualThreadDemo](src/lld/concurrency/basics/demo/VirtualThreadDemo.java) with Java 21 or later. The kiosk checks orders 101 and 102 concurrently. Each check prints `Virtual: true` and uses `Thread.sleep(1000)` to simulate a one-second wait for an API response.
+
+#### Virtual threads
+
+`Thread.startVirtualThread()` creates and starts a lightweight thread for each check. The JVM schedules virtual threads on platform threads called carriers. While a virtual thread sleeps, its carrier can run another task.
+
+```mermaid
+flowchart TD
+    A["Kiosk checks two orders"] --> B["Virtual thread for order 101"]
+    A --> C["Virtual thread for order 102"]
+    B --> D["JVM scheduler"]
+    C --> D
+    D --> E["Available carrier threads run the checks"]
+    E --> F["A virtual thread sleeps while waiting"]
+    F --> G["Its carrier can run other work"]
+    G --> H["When the wait ends, an available carrier resumes the check"]
+```
+
+#### Execution example
+
+Either order can finish first. The main thread calls `join()` on both virtual threads, so it prints the final message only after both have finished.
+
+```mermaid
+sequenceDiagram
+    participant M as Main
+    participant A as Order 101
+    participant B as Order 102
+    M->>A: Start virtual thread
+    M->>B: Start virtual thread
+    par Check order 101
+        A->>A: Print virtual thread status
+        A->>A: Sleep for one second
+        A->>A: Print Order 101 is ready
+    and Check order 102
+        B->>B: Print virtual thread status
+        B->>B: Sleep for one second
+        B->>B: Print Order 102 is ready
+    end
+    Note over M: Both join() calls have returned
+    M->>M: Print Both checks finished
+```
+
+**Interview takeaway** — Virtual threads can increase throughput when many tasks spend time waiting for I/O. They do not make an individual API call faster.
 
 ## HLD Roadmap
 
