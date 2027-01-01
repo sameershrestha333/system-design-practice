@@ -75,7 +75,7 @@ system-design-practice/
 ### Foundations
 
 - [ ] Java basics
-- [ ] OOP — encapsulation, abstraction, inheritance, and polymorphism
+- [x] [Four Pillars of OOP](#four-pillars-of-oop-class-diagram) — abstraction, encapsulation, inheritance, and polymorphism
 - [ ] Class relationships — association, aggregation, and composition
 - [ ] Interfaces and abstract classes
 - [ ] UML class diagrams
@@ -133,6 +133,9 @@ system-design-practice/
 
 ## LLD Exercises
 
+- [x] [Four Pillars of OOP](src/lld/oop/pillars/) — Simulate kiosk payments with Adyen and PAX.
+  Run [PaymentDemo](src/lld/oop/pillars/demo/PaymentDemo.java) in IntelliJ to see each provider process a payment, report its status, and print a receipt.
+
 - [x] [Snake and Ladder](src/lld/problems/snakeandladder/) — Players take turns rolling a die. A single `HashMap` stores both snakes and ladders. The first player to land exactly on 100 wins.
   Run [SnakeAndLadderDemo](src/lld/problems/snakeandladder/demo/SnakeAndLadderDemo.java) in IntelliJ to play a sample game with Sam and Pam.
 
@@ -157,6 +160,35 @@ system-design-practice/
 - [ ] Food delivery application
 - [ ] Vending machine
 - [ ] Task scheduler
+
+### Four Pillars of OOP class diagram
+
+```mermaid
+classDiagram
+    class PaymentProcessor {
+        <<abstract>>
+        -boolean paid
+        #markPaid() void
+        +isPaid() boolean
+        +pay(int amount) void*
+        +printReceipt() void
+    }
+    class AdyenProcessor {
+        +pay(int amount) void
+    }
+    class PaxProcessor {
+        +pay(int amount) void
+    }
+    PaymentProcessor <|-- AdyenProcessor
+    PaymentProcessor <|-- PaxProcessor
+```
+
+| Pillar | Kiosk payment example |
+| --- | --- |
+| Abstraction | The abstract `pay(int amount)` method hides how each provider processes a payment. |
+| Encapsulation | `paid` is private. Providers call `markPaid()` to update it, and callers use `isPaid()` to check it. |
+| Inheritance | Both processors inherit `printReceipt()`, which prints only after payment. |
+| Polymorphism | The same `PaymentProcessor` reference calls the Adyen or PAX implementation of `pay()` at runtime. |
 
 ### Snake and Ladder class diagram
 
