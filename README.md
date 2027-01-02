@@ -140,8 +140,8 @@ system-design-practice/
 
 - [x] [Encapsulation](src/lld/oop/pillars/encapsulation/) — Add kiosk transactions and read an unmodifiable snapshot.
   Run [SalesHistoryDemo](src/lld/oop/pillars/encapsulation/SalesHistoryDemo.java) in IntelliJ to see the transaction IDs.
-- [x] [Composition Over Inheritance](src/lld/oop/pillars/compositionoverinheritance/) — Pass a payment processor to each checkout service.
-  Run [PaymentProcessorDemo](src/lld/oop/pillars/compositionoverinheritance/PaymentProcessorDemo.java) in IntelliJ to compare Adyen and PAX receipts.
+- [x] [Composition Over Inheritance](src/lld/oop/pillars/compositionoverinheritance/) — Choose a payment processor and receipt format independently.
+  Run [PaymentProcessorDemo](src/lld/oop/pillars/compositionoverinheritance/PaymentProcessorDemo.java) in IntelliJ to see Adyen with a paper receipt and PAX with a digital receipt.
 
 - [x] [Snake and Ladder](src/lld/problems/snakeandladder/) — Players take turns rolling a die. A single `HashMap` stores both snakes and ladders. The first player to land exactly on 100 wins.
   Run [SnakeAndLadderDemo](src/lld/problems/snakeandladder/demo/SnakeAndLadderDemo.java) in IntelliJ to play a sample game with Sam and Pam.
@@ -219,7 +219,8 @@ classDiagram
 classDiagram
     class CheckoutService {
         -PaymentProcessor paymentProcessor
-        +CheckoutService(PaymentProcessor paymentProcessor)
+        -PrintService printService
+        +CheckoutService(PaymentProcessor paymentProcessor, PrintService printService)
         +checkout(int amount) void
     }
     class PaymentProcessor {
@@ -228,21 +229,28 @@ classDiagram
     }
     class AdyenPayment {
         +pay(int amount) void
-        -printReceipt() void
     }
     class PaxPayment {
         +pay(int amount) void
-        -printReceiptDigital() void
     }
-    CheckoutService --> PaymentProcessor : uses
+    class PrintService {
+        <<enumeration>>
+        PAPER
+        DIGITAL
+        +printReceipt() void
+    }
+    CheckoutService --> PaymentProcessor : delegates payment
+    CheckoutService --> PrintService : requests receipt
     PaymentProcessor <|.. AdyenPayment
     PaymentProcessor <|.. PaxPayment
 ```
 
-| Relationship | Kiosk example |
+| Concept | Kiosk example |
 |--------------|---------------|
-| Association (solid arrow) | `CheckoutService` delegates payment to the processor supplied through its constructor. The processor can exist independently, so no ownership diamond is needed. |
-| Implementation (dashed line, hollow triangle) | `AdyenPayment` and `PaxPayment` implement `pay()`. Each handles its own receipt. |
+| Association (solid arrow) | `CheckoutService` holds references to the processor and print service supplied through its constructor. |
+| Implementation (dashed line, hollow triangle) | `AdyenPayment` and `PaxPayment` implement the `PaymentProcessor` interface. |
+| Low coupling | Checkout calls `PaymentProcessor.pay()`. Either provider works with either receipt format. |
+| High cohesion | Each provider handles its own payment logic. `PrintService` handles receipts. `CheckoutService` coordinates the two steps. |
 
 ### Snake and Ladder class diagram
 
