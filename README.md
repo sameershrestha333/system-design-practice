@@ -76,6 +76,7 @@ system-design-practice/
 
 - [ ] Java basics
 - [x] [Four Pillars of OOP](#four-pillars-of-oop-class-diagram) — abstraction, encapsulation, inheritance, and polymorphism
+- [x] [Encapsulation](#encapsulation-class-diagram) — protect kiosk sales history
 - [ ] Class relationships — association, aggregation, and composition
 - [ ] Interfaces and abstract classes
 - [ ] UML class diagrams
@@ -136,6 +137,9 @@ system-design-practice/
 - [x] [Four Pillars of OOP](src/lld/oop/pillars/) — Simulate kiosk payments with Adyen and PAX.
   Run [PaymentDemo](src/lld/oop/pillars/demo/PaymentDemo.java) in IntelliJ to see each provider process a payment, report its status, and print a receipt.
 
+- [x] [Encapsulation](src/lld/oop/pillars/encapsulation/) — Add kiosk transactions and read an unmodifiable snapshot.
+  Run [SalesHistoryDemo](src/lld/oop/pillars/encapsulation/SalesHistoryDemo.java) in IntelliJ to see the transaction IDs.
+
 - [x] [Snake and Ladder](src/lld/problems/snakeandladder/) — Players take turns rolling a die. A single `HashMap` stores both snakes and ladders. The first player to land exactly on 100 wins.
   Run [SnakeAndLadderDemo](src/lld/problems/snakeandladder/demo/SnakeAndLadderDemo.java) in IntelliJ to play a sample game with Sam and Pam.
 
@@ -189,6 +193,22 @@ classDiagram
 | Encapsulation | `paid` is private. Providers call `markPaid()` to update it, and callers use `isPaid()` to check it. |
 | Inheritance | Both processors inherit `printReceipt()`, which prints only after payment. |
 | Polymorphism | The same `PaymentProcessor` reference calls the Adyen or PAX implementation of `pay()` at runtime. |
+
+### Encapsulation class diagram
+
+```mermaid
+classDiagram
+    class SalesHistory {
+        -List~String~ transactions
+        +addTransaction(String txn) void
+        +getTransactions() List~String~
+    }
+```
+
+| Method | How it protects sales history |
+|--------|-------------------------------|
+| `addTransaction(txn)` | Adds a transaction ID to the private list. |
+| `getTransactions()` | Uses `List.copyOf()` to return an unmodifiable snapshot. Later sales appear only in a new snapshot. |
 
 ### Snake and Ladder class diagram
 
