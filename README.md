@@ -77,6 +77,7 @@ system-design-practice/
 - [ ] Java basics
 - [x] [Four Pillars of OOP](#four-pillars-of-oop-class-diagram) — abstraction, encapsulation, inheritance, and polymorphism
 - [x] [Encapsulation](#encapsulation-class-diagram) — protect kiosk sales history
+- [x] [Composition Over Inheritance](#composition-over-inheritance-class-diagram) — delegate kiosk payments to Adyen or PAX
 - [ ] Class relationships — association, aggregation, and composition
 - [ ] Interfaces and abstract classes
 - [ ] UML class diagrams
@@ -139,6 +140,8 @@ system-design-practice/
 
 - [x] [Encapsulation](src/lld/oop/pillars/encapsulation/) — Add kiosk transactions and read an unmodifiable snapshot.
   Run [SalesHistoryDemo](src/lld/oop/pillars/encapsulation/SalesHistoryDemo.java) in IntelliJ to see the transaction IDs.
+- [x] [Composition Over Inheritance](src/lld/oop/pillars/compositionoverinheritance/) — Pass a payment processor to each checkout service.
+  Run [PaymentProcessorDemo](src/lld/oop/pillars/compositionoverinheritance/PaymentProcessorDemo.java) in IntelliJ to compare Adyen and PAX receipts.
 
 - [x] [Snake and Ladder](src/lld/problems/snakeandladder/) — Players take turns rolling a die. A single `HashMap` stores both snakes and ladders. The first player to land exactly on 100 wins.
   Run [SnakeAndLadderDemo](src/lld/problems/snakeandladder/demo/SnakeAndLadderDemo.java) in IntelliJ to play a sample game with Sam and Pam.
@@ -209,6 +212,37 @@ classDiagram
 |--------|-------------------------------|
 | `addTransaction(txn)` | Adds a transaction ID to the private list. |
 | `getTransactions()` | Uses `List.copyOf()` to return an unmodifiable snapshot. Later sales appear only in a new snapshot. |
+
+### Composition Over Inheritance class diagram
+
+```mermaid
+classDiagram
+    class CheckoutService {
+        -PaymentProcessor paymentProcessor
+        +CheckoutService(PaymentProcessor paymentProcessor)
+        +checkout(int amount) void
+    }
+    class PaymentProcessor {
+        <<interface>>
+        +pay(int amount) void
+    }
+    class AdyenPayment {
+        +pay(int amount) void
+        -printReceipt() void
+    }
+    class PaxPayment {
+        +pay(int amount) void
+        -printReceiptDigital() void
+    }
+    CheckoutService --> PaymentProcessor : uses
+    PaymentProcessor <|.. AdyenPayment
+    PaymentProcessor <|.. PaxPayment
+```
+
+| Relationship | Kiosk example |
+|--------------|---------------|
+| Association (solid arrow) | `CheckoutService` delegates payment to the processor supplied through its constructor. The processor can exist independently, so no ownership diamond is needed. |
+| Implementation (dashed line, hollow triangle) | `AdyenPayment` and `PaxPayment` implement `pay()`. Each handles its own receipt. |
 
 ### Snake and Ladder class diagram
 
